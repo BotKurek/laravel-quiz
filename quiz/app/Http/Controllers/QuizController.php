@@ -6,6 +6,12 @@ use Illuminate\Http\Request;
 
 class QuizController extends Controller
 {
+    private array $quiz = [
+        'title' => 'Quiz o Grach Wideo',
+        'category' => 'Gry komputerowe',
+        'description' => 'Odpowiedz na poniższe pytania i sprawdź swoją wiedzę ze świata gier.',
+    ];
+
     private array $questions = [
         [
             'id' => 1,
@@ -56,7 +62,7 @@ class QuizController extends Controller
     public function index()
     {
         return view('quiz', [
-            'quizTitle' => 'Quiz o Grach Wideo',
+            'quiz' => $this->quiz,
             'questions' => $this->questions,
             'result' => session('quiz_result'),
         ]);
