@@ -33,7 +33,7 @@
         <div class="flex items-center justify-between">
             <h2 class="text-base font-semibold text-white">Aktywny quiz w aplikacji</h2>
             <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                {{ $quiz['status'] }}
+                {{ $quiz->is_active ? 'Aktywny' : 'Nieaktywny' }}
             </span>
         </div>
 

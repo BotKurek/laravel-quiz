@@ -9,7 +9,7 @@
     </div>
 
     <div class="space-y-2 pl-10">
-        @foreach ($question['options'] as $key => $opt)
+        @foreach ($question->shuffled_options as $key => $opt)
             @php
                 $isChecked = isset($result['answers'][$question['id']]) && $result['answers'][$question['id']] === $key;
                 $isCorrect = $result && $question['correct'] === $key;
