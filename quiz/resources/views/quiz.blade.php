@@ -25,50 +25,40 @@
         <p class="text-slate-400 text-sm">{{ $quiz->description }}</p>
     </header>
 
-    <!-- Błędy walidacji formularza quizu -->
-    @if ($errors->any())
-        <div class="p-4 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-sm text-center">
-            Zaznacz odpowiedź na wszystkie pytania przed zatwierdzeniem quizu.
-        </div>
-    @endif
+    @php
+        $questionErrors = [];
+        foreach ($questions as $q) {
+            if ($errors->has("answers.{$q->id}")) {
+                $questionErrors[$q->id] = $errors->first("answers.{$q->id}");
+            }
+        }
+        if ($errors->has('answers') && empty($questionErrors)) {
+            $questionErrors['form'] = $errors->first('answers');
+        }
 
-    <!-- Wynik po przesłaniu -->
-    @if ($result)
-        <div class="p-5 rounded-2xl border {{ $result['percentage'] >= 75 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/10 border-amber-500/30 text-amber-300' }} text-center space-y-1">
-            <div class="text-lg font-bold">
-                Twój wynik: {{ $result['score'] }} / {{ $result['total'] }} ({{ $result['percentage'] }}%)
-            </div>
-            <p class="text-xs opacity-90">
-                {{ $result['percentage'] >= 75 ? 'Świetny wynik! Znasz się na grach!' : 'Niezła próba! Możesz spróbować ponownie.' }}
-            </p>
-        </div>
-    @endif
+        $quizPlayerProps = [
+            'questions' => $questions->map(function ($q) use ($result) {
+                $optionPairs = [];
+                foreach ($q->shuffled_options as $key => $label) {
+                    $optionPairs[] = [$key, $label];
+                }
 
-    <!-- Formularz z dynamiczną listą pytań -->
-    <form action="{{ route('quiz.submit', $quiz) }}" method="POST" novalidate class="space-y-5">
-        @csrf
+                return [
+                    'id' => $q->id,
+                    'question' => $q->question,
+                    'options' => $optionPairs,
+                    'correct' => $result ? $q->correct : null,
+                ];
+            })->values()->all(),
+            'submitUrl' => route('quiz.submit', $quiz),
+            'csrfToken' => csrf_token(),
+            'result' => $result,
+            'oldAnswers' => (object) old('answers', []),
+            'errors' => (object) $questionErrors,
+            'addQuestionUrl' => route('admin.quiz.questions.create', ['quiz' => $quiz, 'admin' => 1]),
+        ];
+    @endphp
 
-        @forelse ($questions as $index => $question)
-            @include('partials.question', [
-                'index' => $index,
-                'question' => $question,
-                'result' => $result,
-            ])
-        @empty
-            <div class="p-6 rounded-2xl bg-slate-900 border border-slate-800 text-center text-slate-400 text-sm space-y-2">
-                <p>Brak pytań w tym quizie.</p>
-                <a href="{{ route('admin.quiz.questions.create', ['quiz' => $quiz, 'admin' => 1]) }}" class="inline-block text-violet-400 hover:underline text-xs font-semibold">
-                    + Dodaj pytania w panelu administratora
-                </a>
-            </div>
-        @endforelse
-
-        @if ($questions->isNotEmpty())
-            <div class="pt-2 text-center">
-                <button type="submit" class="w-full sm:w-auto px-8 py-3 rounded-xl bg-violet-600 hover:bg-violet-500 text-white font-semibold shadow-lg shadow-violet-600/30 transition">
-                    {{ $result ? 'Rozwiąż ponownie' : 'Zatwierdź odpowiedzi' }}
-                </button>
-            </div>
-        @endif
-    </form>
+    <!-- Interaktywny komponent React (QuizPlayer) -->
+    <div id="quiz-player-root" data-props="{{ json_encode($quizPlayerProps, JSON_UNESCAPED_UNICODE) }}"></div>
 @endsection
